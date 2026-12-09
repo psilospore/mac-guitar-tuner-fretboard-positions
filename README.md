@@ -54,3 +54,7 @@ cd src-tauri && cargo test   # YIN detector unit tests
 
 Requires: Rust (≥1.92), Elm 0.19.1, Node. Microphone permission is requested
 on first launch (`NSMicrophoneUsageDescription` in `src-tauri/Info.plist`).
+
+## License
+
+MIT — see [LICENSE](LICENSE).
