@@ -131,6 +131,7 @@ builtinTunings =
     , Tuning "DADGAD" [ 38, 45, 50, 55, 57, 62 ]
     , Tuning "Open G" [ 38, 43, 50, 55, 59, 62 ]
     , Tuning "Open D" [ 38, 45, 50, 54, 57, 62 ]
+    , Tuning "Lute (Renaissance)" [ 40, 45, 50, 54, 59, 64 ]
     ]
 
 
@@ -1306,27 +1307,35 @@ viewTuningRow model =
 
         Nothing ->
             div [ A.class "tuning-row" ]
-                [ select
-                    [ A.class "tuning-select"
-                    , A.title "Tuning · T cycles"
-                    , onInput SetTuning
-                    ]
-                    (allTunings model
-                        |> List.map
-                            (\t ->
-                                option
-                                    [ A.value t.name
-                                    , A.selected (t.name == model.tuningName)
-                                    ]
-                                    [ text t.name ]
+                [ span [ A.class "tuning-label" ] [ text "Tuning" ]
+                , span [ A.class "tuning-select-wrap" ]
+                    [ select
+                        [ A.class "tuning-select"
+                        , A.title "Change tuning · T cycles"
+                        , A.value model.tuningName
+                        , onInput
+                            (\v ->
+                                if v == "__add__" then
+                                    StartDraft
+
+                                else
+                                    SetTuning v
                             )
-                    )
-                , button
-                    [ A.class "tuning-action"
-                    , onClick StartDraft
-                    , A.title "Save a new tuning"
+                        ]
+                        ((allTunings model
+                            |> List.map
+                                (\t ->
+                                    option
+                                        [ A.value t.name
+                                        , A.selected (t.name == model.tuningName)
+                                        ]
+                                        [ text t.name ]
+                                )
+                         )
+                            ++ [ option [ A.value "__add__" ] [ text "Add new…" ] ]
+                        )
+                    , selectCaret
                     ]
-                    [ text "New" ]
                 , if isUserTuning model model.tuningName then
                     button
                         [ A.class "tuning-action"
@@ -1338,6 +1347,17 @@ viewTuningRow model =
                   else
                     text ""
                 ]
+
+
+selectCaret : Html msg
+selectCaret =
+    Svg.svg
+        [ SA.viewBox "0 0 8 5"
+        , SA.width "8"
+        , SA.height "5"
+        , SA.class "select-caret"
+        ]
+        [ Svg.path [ SA.d "M1 0.8 L4 3.8 L7 0.8", SA.fill "none", SA.strokeWidth "1.1" ] [] ]
 
 
 viewNeckCaption : Model -> Html Msg

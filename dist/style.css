@@ -600,3 +600,35 @@ button:focus-visible {
   font-weight: 500;
   color: var(--ink-2);
 }
+
+.tuning-label {
+  font-size: 10.5px;
+  font-weight: 600;
+  letter-spacing: 0.14em;
+  text-transform: uppercase;
+  color: var(--ink-3);
+}
+
+.tuning-select-wrap {
+  position: relative;
+  display: inline-flex;
+  align-items: center;
+}
+
+.tuning-select-wrap .tuning-select {
+  padding-right: 15px;
+}
+
+.select-caret {
+  position: absolute;
+  right: 1px;
+  top: 50%;
+  margin-top: -2px;
+  pointer-events: none;
+  stroke: var(--ink-3);
+  transition: stroke 0.15s ease;
+}
+
+.tuning-select-wrap:hover .select-caret {
+  stroke: var(--ink-1);
+}
