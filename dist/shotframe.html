@@ -1,0 +1,13 @@
+<!doctype html>
+<html>
+<head><meta charset="utf-8"><style>html,body{margin:0}iframe{display:block;width:340px;height:480px;border:0}</style></head>
+<body><iframe id="f"></iframe>
+<script>
+var p = new URLSearchParams(window.location.search);
+var f = document.getElementById("f");
+f.style.width = (p.get("w") || 340) + "px";
+f.style.height = (p.get("h") || 480) + "px";
+f.src = "index.html" + window.location.hash;
+</script>
+</body>
+</html>

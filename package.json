@@ -1,0 +1,14 @@
+{
+  "name": "tiny-tuner",
+  "version": "0.1.0",
+  "private": true,
+  "scripts": {
+    "build:ui": "cd ui && elm make src/Main.elm --optimize --output ../dist/elm.js",
+    "build:ui:dev": "cd ui && elm make src/Main.elm --output ../dist/elm.js",
+    "dev": "tauri dev",
+    "build": "tauri build"
+  },
+  "devDependencies": {
+    "@tauri-apps/cli": "^2.13.0"
+  }
+}

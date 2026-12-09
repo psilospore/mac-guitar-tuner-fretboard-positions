@@ -1,0 +1,147 @@
+{
+  "schemaVersion": 2,
+  "generatedAt": "2026-12-08T00:00:00Z",
+  "title": "Design System: Tiny Tuner",
+  "extensions": {
+    "colorMeta": {
+      "signal-petrol": {
+        "role": "primary",
+        "displayName": "Bärenreiter Petrol",
+        "canonical": "#2e5f6d",
+        "tonalRamp": ["#13282e", "#1d3c45", "#2e5f6d", "#48798a", "#6fabbc", "#93c1cd", "#bcd8e0", "#e3eff2"]
+      },
+      "paper": {
+        "role": "neutral",
+        "displayName": "Paper",
+        "canonical": "#faf9f4",
+        "tonalRamp": ["#161511", "#2a2720", "#45423b", "#6e6a60", "#aca79b", "#cfcabd", "#e4e0d5", "#faf9f4"]
+      },
+      "ink-1": {
+        "role": "neutral",
+        "displayName": "Full Ink (light-mode ramp, step 1 of 5)",
+        "canonical": "#161511",
+        "tonalRamp": ["#161511", "#45423b", "#6e6a60", "#aca79b", "#e4e0d5"]
+      },
+      "plate": {
+        "role": "neutral",
+        "displayName": "Printing Plate (dark ground)",
+        "canonical": "#161511",
+        "tonalRamp": ["#161511", "#2a2720", "#504c43", "#8e897d", "#c4bfb2", "#efece2"]
+      },
+      "plate-ink-1": {
+        "role": "neutral",
+        "displayName": "Plate Ink (dark-mode ramp, step 1 of 5)",
+        "canonical": "#efece2",
+        "tonalRamp": ["#efece2", "#c4bfb2", "#8e897d", "#504c43", "#2a2720"]
+      },
+      "plate-signal": {
+        "role": "primary",
+        "displayName": "Plate Petrol (dark-mode signal)",
+        "canonical": "#6fabbc",
+        "tonalRamp": ["#13282e", "#1d3c45", "#2e5f6d", "#48798a", "#6fabbc", "#93c1cd", "#bcd8e0", "#e3eff2"]
+      }
+    },
+    "typographyMeta": {
+      "display": { "displayName": "Monumental Note Letter", "purpose": "The detected note letter only; Didot 104px, line-height 0.82." },
+      "headline": { "displayName": "Plate Caption", "purpose": "Fretboard caption note (letter + octave), Didot 34px." },
+      "title": { "displayName": "Colophon Line", "purpose": "Reference-pitch line in letterspaced caps; preset figures share this voice at 14.5px/600 tabular." },
+      "body": { "displayName": "Operational Text", "purpose": "System SF base text and tabular metrics line." },
+      "label": { "displayName": "Running Head", "purpose": "TUNER / FRETBOARD letterspaced uppercase micro-labels." }
+    },
+    "shadows": [],
+    "motion": [
+      { "name": "notehead-ride", "value": "transform 90ms ease-out", "purpose": "The notehead's vertical ride on the staff; the only geometric motion in the system." },
+      { "name": "ink-swap", "value": "color 150ms ease / fill 150ms ease", "purpose": "Functional text and SVG marks lighting between ramp steps (hover, lit words)." },
+      { "name": "signal-settle", "value": "color 200ms ease / fill 200ms ease", "purpose": "Note letter, notehead, dots settling into petrol on in-tune; theme ground swap uses the same duration." }
+    ],
+    "breakpoints": [
+      { "name": "page-max", "value": "480px" },
+      { "name": "window-min", "value": "320x460" }
+    ]
+  },
+  "components": [
+    {
+      "name": "Running Head",
+      "kind": "nav",
+      "refersTo": "head-word",
+      "description": "The only navigation: two letterspaced caps words joined by a hairline rule; active word in full ink.",
+      "html": "<div class=\"ds-running-head\"><button class=\"ds-head-word ds-active\">Tuner</button><span class=\"ds-head-rule\"></span><button class=\"ds-head-word\">Fretboard</button></div>",
+      "css": ".ds-running-head { display: flex; align-items: center; justify-content: center; gap: 12px; background: #faf9f4; padding: 10px; } .ds-head-word { appearance: none; background: none; border: none; cursor: default; font-family: -apple-system, system-ui, sans-serif; font-size: 11.5px; font-weight: 500; letter-spacing: 0.16em; text-transform: uppercase; color: #6e6a60; padding: 2px 2px; transition: color 0.15s ease; } .ds-head-word:hover { color: #45423b; } .ds-head-word.ds-active { color: #161511; } .ds-head-word:focus-visible { outline: 1px solid #2e5f6d; outline-offset: 3px; border-radius: 1px; } .ds-head-rule { width: 22px; border-top: 0.5px solid #aca79b; }"
+    },
+    {
+      "name": "Preset Figure",
+      "kind": "chip",
+      "refersTo": "preset-figure",
+      "description": "A reference-pitch figure in the printed preset row; the selected one turns petrol and carries an engraved bottom bracket.",
+      "html": "<div class=\"ds-preset-row\"><button class=\"ds-preset\">415</button><button class=\"ds-preset ds-selected\">440</button><button class=\"ds-preset\">442</button></div>",
+      "css": ".ds-preset-row { display: flex; justify-content: center; gap: 15px; background: #faf9f4; padding: 12px; } .ds-preset { position: relative; appearance: none; background: none; border: none; cursor: default; font-family: Didot, 'Bodoni 72', 'Hoefler Text', Georgia, serif; font-size: 14.5px; font-weight: 600; font-variant-numeric: tabular-nums; color: #6e6a60; padding: 1px 1px 4px; transition: color 0.15s ease; } .ds-preset:hover { color: #161511; } .ds-preset.ds-selected { color: #2e5f6d; } .ds-preset.ds-selected::after { content: ''; position: absolute; left: -2px; right: -2px; bottom: 0; height: 4px; border-left: 0.5px solid #2e5f6d; border-right: 0.5px solid #2e5f6d; border-bottom: 0.5px solid #2e5f6d; } .ds-preset:focus-visible { outline: 1px solid #2e5f6d; outline-offset: 3px; border-radius: 1px; }"
+    },
+    {
+      "name": "Colophon",
+      "kind": "card",
+      "refersTo": "title",
+      "description": "The page foot: double hairline rule, letterspaced reference line, one factual note beneath.",
+      "html": "<div class=\"ds-colophon\"><div class=\"ds-colophon-line\">A4 = 440 Hz · STANDARD</div><div class=\"ds-colophon-note\">ISO 16, the modern default</div></div>",
+      "css": ".ds-colophon { background: #faf9f4; margin: 0 24px; border-top: 0.5px solid #6e6a60; position: relative; padding-bottom: 12px; } .ds-colophon::before { content: ''; position: absolute; top: 2px; left: 0; right: 0; border-top: 0.5px solid #6e6a60; } .ds-colophon-line { margin-top: 13px; text-align: center; font-family: Didot, 'Bodoni 72', 'Hoefler Text', Georgia, serif; font-weight: 600; font-size: 13.5px; letter-spacing: 0.16em; color: #161511; } .ds-colophon-note { margin-top: 3px; text-align: center; font-family: Didot, 'Bodoni 72', 'Hoefler Text', Georgia, serif; font-size: 13px; color: #6e6a60; }"
+    },
+    {
+      "name": "Mic Select",
+      "kind": "input",
+      "refersTo": "mic-select",
+      "description": "A native select stripped to a printed line of Didot; the only form control in the app.",
+      "html": "<div class=\"ds-mic-row\"><select class=\"ds-mic-select\"><option selected>MacBook Air Microphone</option><option>USB Audio Interface</option></select></div>",
+      "css": ".ds-mic-row { display: flex; justify-content: center; align-items: center; background: #faf9f4; padding: 9px; } .ds-mic-select { font-weight: 500; appearance: none; -webkit-appearance: none; border: none; background: transparent; font-family: Didot, 'Bodoni 72', 'Hoefler Text', Georgia, serif; font-size: 12.5px; color: #6e6a60; text-align: center; cursor: default; transition: color 0.15s ease; max-width: 240px; text-overflow: ellipsis; } .ds-mic-select:hover { color: #45423b; } .ds-mic-select:focus-visible { outline: 1px solid #2e5f6d; outline-offset: 2px; }"
+    },
+    {
+      "name": "Theme Toggle",
+      "kind": "button",
+      "refersTo": "head-word",
+      "description": "Titlebar half-moon mark, inline SVG, ink-3 at rest filling to full ink on hover.",
+      "html": "<button class=\"ds-theme-toggle\" aria-label=\"Switch between light and dark\"><svg viewBox=\"0 0 16 16\" width=\"14\" height=\"14\" class=\"ds-theme-mark\"><circle cx=\"8\" cy=\"8\" r=\"6\" fill=\"none\" stroke-width=\"1\"></circle><path d=\"M8 2 A6 6 0 0 1 8 14 Z\"></path></svg></button>",
+      "css": ".ds-theme-toggle { appearance: none; background: #faf9f4; border: none; cursor: default; padding: 4px; line-height: 0; } .ds-theme-mark { stroke: #6e6a60; fill: #6e6a60; transition: stroke 0.15s ease, fill 0.15s ease; } .ds-theme-toggle:hover .ds-theme-mark { stroke: #161511; fill: #161511; } .ds-theme-toggle:focus-visible { outline: 1px solid #2e5f6d; outline-offset: 3px; border-radius: 1px; }"
+    },
+    {
+      "name": "Staff Meter",
+      "kind": "custom",
+      "refersTo": "display",
+      "description": "The signature component: a five-line staff as cents meter, notehead on the heavier center line shown in the in-tune petrol state.",
+      "html": "<div class=\"ds-staff-wrap\"><svg viewBox=\"0 0 320 130\" class=\"ds-staff\" preserveAspectRatio=\"xMidYMid meet\"><line x1=\"10\" x2=\"310\" y1=\"24\" y2=\"24\" class=\"ds-staff-line\"></line><line x1=\"10\" x2=\"310\" y1=\"42\" y2=\"42\" class=\"ds-staff-line\"></line><line x1=\"10\" x2=\"310\" y1=\"60\" y2=\"60\" class=\"ds-staff-line ds-center\"></line><line x1=\"10\" x2=\"310\" y1=\"78\" y2=\"78\" class=\"ds-staff-line\"></line><line x1=\"10\" x2=\"310\" y1=\"96\" y2=\"96\" class=\"ds-staff-line\"></line><text x=\"300\" y=\"20\" text-anchor=\"end\" class=\"ds-staff-word\">sharp</text><text x=\"300\" y=\"108\" text-anchor=\"end\" class=\"ds-staff-word\">flat</text><text x=\"10\" y=\"124\" class=\"ds-staff-word ds-dynamics\">mf</text><ellipse cx=\"160\" cy=\"60\" rx=\"9.5\" ry=\"6.5\" transform=\"rotate(-14 160 60)\" class=\"ds-notehead ds-in-tune\"></ellipse></svg></div>",
+      "css": ".ds-staff-wrap { background: #faf9f4; padding: 10px 10px 0; } .ds-staff { display: block; width: 100%; max-height: 140px; } .ds-staff-line { stroke: #6e6a60; stroke-width: 0.75; } .ds-staff-line.ds-center { stroke: #161511; stroke-width: 1.4; } .ds-notehead { fill: #161511; transition: transform 90ms ease-out, fill 0.2s ease; } .ds-notehead.ds-in-tune { fill: #2e5f6d; } .ds-staff-word { font-family: Didot, 'Bodoni 72', 'Hoefler Text', Georgia, serif; font-size: 14px; fill: #6e6a60; transition: fill 0.15s ease; } .ds-staff-word.ds-dynamics { font-size: 16px; }"
+    }
+  ],
+  "narrative": {
+    "northStar": "The Engraved Urtext Page",
+    "overview": "Tiny Tuner renders live pitch measurement in music engraving's own grammar. The window is a printed page, not an instrument panel: the cents meter IS a five-line staff and the detected pitch a notehead — sharp floats above the center line, flat sinks below, in tune sits exactly on it. Everything on screen is ink on paper: hairline rules, letterspaced running heads, a colophon footer, a luthier's measured plate for the fretboard view. The material is quantized ink. Each mode owns exactly one five-step ink ramp over its ground — warm paper in light, printing plate in dark — and every gray on screen comes from that ramp. One reserved signal color, Bärenreiter petrol, appears only when a string lands in tune (and holds for the life of the note), plus the selected reference-pitch figure. There are no shadows, no gradients, no rounded chips, and — by user pin — no italics anywhere; print of this kind has none.",
+    "keyCharacteristics": [
+      "Measurement expressed as engraving: staff-as-meter, notehead-as-needle, dynamics marks (p–f) as the mic level indicator.",
+      "One ground + one five-step ink ramp per mode; one reserved petrol signal.",
+      "Didot for everything printed (note letter, headings, colophon, presets); system SF for micro-labels and tabular figures.",
+      "Hairlines (0.5px CSS rules, 0.75px SVG strokes) wherever a line appears.",
+      "Fixed registration: silence, listening, and in-tune change ink only, never geometry.",
+      "All music symbols are authored inline SVG — never emoji, icon fonts, or system glyphs."
+    ],
+    "rules": [
+      { "name": "The One Signal Rule", "body": "Petrol is earned, never ambient. It appears solely for the in-tune state (and its hold) and the selected preset. Nothing else — no hover, no branding, no second accent — may use it.", "section": "colors" },
+      { "name": "The Quantized Ink Rule", "body": "Every gray comes from the mode's five-step ramp. No ad-hoc tones, no opacity-mixed grays, no third palette.", "section": "colors" },
+      { "name": "The No Italics Rule", "body": "No font-style: italic anywhere, including expression words and the colophon note. User-pinned; legibility at small Didot sizes comes from weight 500–600 and raised sizes instead.", "section": "typography" },
+      { "name": "The Tabular Figures Rule", "body": "Every number that can change (cents, Hz, octave, presets) is set tabular-nums so readings never jitter horizontally.", "section": "typography" },
+      { "name": "The Printed Flat Rule", "body": "If a treatment would not survive on a printed page — shadow, glow, gradient, blur — it does not exist here.", "section": "elevation" }
+    ],
+    "dos": [
+      "Do draw every gray from the mode's five-step ink ramp, and keep ink-3 as the floor for functional text.",
+      "Do reserve petrol for the in-tune state, its hold, and the selected preset — nothing else.",
+      "Do author every music symbol (notehead, accidental, rest, theme mark) as inline SVG built from bars, ovals, and hairlines.",
+      "Do keep fixed registration: new states replace ink inside the same boxes (note block is a fixed 148px slot).",
+      "Do set all changeable numbers in tabular figures, and all small Didot at weight 500–600.",
+      "Do use 0.5px hairlines for CSS rules and 0.75–1.4px strokes for engraved plates."
+    ],
+    "donts": [
+      "Don't use italics anywhere — user-pinned; the shipped CSS contains no font-style: italic.",
+      "Don't add shadows, gradients, border-radius, chips, or filled panels; the page is flat ink on one ground.",
+      "Don't introduce a second accent, green/red correctness colors, or ad-hoc grays outside the ramp.",
+      "Don't use emoji, icon fonts, or system glyph characters for musical or UI symbols.",
+      "Don't animate position or size of layout; motion is color/ink only (the sole transform is the notehead's vertical ride).",
+      "Don't write editorializing copy; preset notes and labels state facts only (e.g. \"endorsed by Verdi in 1884\")."
+    ]
+  }
+}

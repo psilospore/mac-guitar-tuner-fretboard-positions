@@ -1,0 +1,14 @@
+# build outputs
+node_modules/
+src-tauri/target/
+src-tauri/gen/
+ui/elm-stuff/
+dist/elm.js
+
+# generated review captures
+.impeccable/review/
+.impeccable/build/
+
+.DS_Store
+dist-release/
+.impeccable/questions/
