@@ -12,12 +12,24 @@
   var theme = hashTheme || savedTheme || (prefersDark ? "dark" : "light");
   document.documentElement.dataset.theme = theme;
 
+  var savedTunings = null;
+  try {
+    savedTunings = JSON.parse(localStorage.getItem("tunings") || "null");
+  } catch (e) {
+    savedTunings = null;
+  }
+  var tuningOverride = hash
+    .filter(function (h) { return h.indexOf("tuning=") === 0; })
+    .map(function (h) { return decodeURIComponent(h.slice(7)); })[0];
+
   var app = Elm.Main.init({
     node: document.getElementById("app"),
     flags: {
       refHz: savedRef ? parseFloat(savedRef) : null,
       theme: theme,
-      mode: hash.indexOf("neck") >= 0 ? "neck" : "meter"
+      mode: hash.indexOf("neck") >= 0 ? "neck" : "meter",
+      tuning: tuningOverride || localStorage.getItem("tuning"),
+      tunings: savedTunings
     }
   });
 

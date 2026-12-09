@@ -1,5 +1,7 @@
 # Tiny Tuner
 
+This project is AI Generated, and the following text is AI Generated.
+
 A tiny macOS guitar tuner, styled like an engraved urtext edition: the cents
 meter is a five-line staff, and the detected pitch rides it as a notehead —
 sharp floats above the center line, flat sinks below, in tune settles on it

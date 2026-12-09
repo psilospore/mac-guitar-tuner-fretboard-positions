@@ -499,3 +499,104 @@ button:focus-visible {
   fill: currentColor;
   margin: 0 1px 4px 3px;
 }
+
+/* ---- tunings ----------------------------------------------------- */
+
+.mini-sharp {
+  stroke: var(--ink-2);
+  fill: var(--ink-2);
+}
+
+.tuning-row,
+.tuning-editor {
+  flex: none;
+  margin-top: 2px;
+  display: flex;
+  justify-content: center;
+  align-items: center;
+  gap: 10px;
+}
+
+.tuning-select {
+  appearance: none;
+  -webkit-appearance: none;
+  border: none;
+  background: transparent;
+  font-family: var(--didot);
+  font-weight: 600;
+  font-size: 13.5px;
+  color: var(--ink-2);
+  text-align: center;
+  cursor: default;
+  transition: color 0.15s ease;
+  max-width: 170px;
+  text-overflow: ellipsis;
+}
+
+.tuning-select:hover {
+  color: var(--ink-1);
+}
+
+.tuning-select:focus {
+  outline: none;
+}
+
+.tuning-select:focus-visible {
+  outline: 1px solid var(--signal);
+  outline-offset: 2px;
+}
+
+.tuning-action {
+  font-size: 11px;
+  font-weight: 600;
+  letter-spacing: 0.14em;
+  text-transform: uppercase;
+  color: var(--ink-3);
+  transition: color 0.15s ease;
+  padding: 2px 1px;
+}
+
+.tuning-action:hover {
+  color: var(--ink-1);
+}
+
+.tuning-input {
+  background: transparent;
+  border: none;
+  border-bottom: 0.5px solid var(--ink-4);
+  font: inherit;
+  font-weight: 500;
+  font-size: 12.5px;
+  color: var(--ink-1);
+  caret-color: var(--signal);
+  text-align: center;
+  padding: 2px 0 3px;
+  -webkit-user-select: text;
+  user-select: text;
+}
+
+.tuning-input::placeholder {
+  color: var(--ink-4);
+}
+
+.tuning-input:focus {
+  outline: none;
+  border-bottom-color: var(--signal);
+}
+
+.tuning-input.name {
+  width: 82px;
+}
+
+.tuning-input.notes {
+  width: 126px;
+}
+
+.tuning-problem {
+  height: 15px;
+  margin-top: 3px;
+  text-align: center;
+  font-size: 11px;
+  font-weight: 500;
+  color: var(--ink-2);
+}

@@ -9,10 +9,11 @@ notehead, sharp floating above the center line, flat sinking below.
 
 import Browser
 import Browser.Events
-import Html exposing (Html, button, div, main_, option, select, span, text)
+import Html exposing (Html, button, div, input, main_, option, select, span, text)
 import Html.Attributes as A
 import Html.Events exposing (onClick, onInput)
 import Json.Decode as D
+import Json.Encode as E
 import Svg exposing (Svg)
 import Svg.Attributes as SA
 
@@ -89,6 +90,19 @@ type alias Preset =
     }
 
 
+type alias Tuning =
+    { name : String
+    , midis : List Int -- six open strings, low to high
+    }
+
+
+type alias TuningDraft =
+    { name : String
+    , notes : String
+    , problem : Maybe String
+    }
+
+
 type alias Model =
     { mode : ViewMode
     , theme : Theme
@@ -99,7 +113,64 @@ type alias Model =
     , error : Maybe String
     , devices : List String
     , device : Maybe String
+    , userTunings : List Tuning
+    , tuningName : String
+    , draft : Maybe TuningDraft
     }
+
+
+standardMidis : List Int
+standardMidis =
+    [ 40, 45, 50, 55, 59, 64 ]
+
+
+builtinTunings : List Tuning
+builtinTunings =
+    [ Tuning "Standard" standardMidis
+    , Tuning "Drop D" [ 38, 45, 50, 55, 59, 64 ]
+    , Tuning "DADGAD" [ 38, 45, 50, 55, 57, 62 ]
+    , Tuning "Open G" [ 38, 43, 50, 55, 59, 62 ]
+    , Tuning "Open D" [ 38, 45, 50, 54, 57, 62 ]
+    ]
+
+
+allTunings : Model -> List Tuning
+allTunings model =
+    builtinTunings ++ model.userTunings
+
+
+currentTuning : Model -> Tuning
+currentTuning model =
+    allTunings model
+        |> List.filter (\t -> t.name == model.tuningName)
+        |> List.head
+        |> Maybe.withDefault (Tuning "Standard" standardMidis)
+
+
+isUserTuning : Model -> String -> Bool
+isUserTuning model name =
+    List.any (\t -> t.name == name) model.userTunings
+
+
+tuningDecoder : D.Decoder Tuning
+tuningDecoder =
+    D.map2 Tuning
+        (D.field "name" D.string)
+        (D.field "midis" (D.list D.int))
+
+
+encodeTunings : List Tuning -> String
+encodeTunings tunings =
+    E.encode 0
+        (E.list
+            (\t ->
+                E.object
+                    [ ( "name", E.string t.name )
+                    , ( "midis", E.list E.int t.midis )
+                    ]
+            )
+            tunings
+        )
 
 
 presets : List Preset
@@ -150,6 +221,17 @@ init flags =
             savedRef
                 |> Maybe.andThen indexOfHz
                 |> Maybe.withDefault standardIndex
+
+        savedTunings =
+            D.decodeValue (D.field "tunings" (D.list tuningDecoder)) flags
+                |> Result.withDefault []
+
+        savedTuningName =
+            D.decodeValue (D.field "tuning" D.string) flags
+                |> Result.withDefault "Standard"
+
+        knownNames =
+            List.map .name (builtinTunings ++ savedTunings)
     in
     ( { mode =
             if startMode == "neck" then
@@ -170,6 +252,14 @@ init flags =
       , error = Nothing
       , devices = []
       , device = Nothing
+      , userTunings = savedTunings
+      , tuningName =
+            if List.member savedTuningName knownNames then
+                savedTuningName
+
+            else
+                "Standard"
+      , draft = Nothing
       }
     , Cmd.none
     )
@@ -196,6 +286,14 @@ type Msg
     | SetMode ViewMode
     | SetRef Int
     | CycleRef Int
+    | SetTuning String
+    | CycleTuning
+    | StartDraft
+    | DraftName String
+    | DraftNotes String
+    | SaveDraft
+    | CancelDraft
+    | DeleteTuning
     | ToggleTheme
     | KeyDown String
     | NoOp
@@ -239,6 +337,64 @@ update msg model =
         CycleRef delta ->
             setRef (modBy (List.length presets) (model.refIndex + delta)) model
 
+        SetTuning name ->
+            if List.any (\t -> t.name == name) (allTunings model) then
+                ( { model | tuningName = name }, persist ( "tuning", name ) )
+
+            else
+                ( model, Cmd.none )
+
+        CycleTuning ->
+            let
+                names =
+                    List.map .name (allTunings model)
+
+                next =
+                    (names ++ names)
+                        |> List.drop 1
+                        |> List.map2 Tuple.pair names
+                        |> List.filter (\( cur, _ ) -> cur == model.tuningName)
+                        |> List.head
+                        |> Maybe.map Tuple.second
+                        |> Maybe.withDefault "Standard"
+            in
+            update (SetTuning next) model
+
+        StartDraft ->
+            ( { model | draft = Just (TuningDraft "" "" Nothing) }, Cmd.none )
+
+        DraftName name ->
+            ( { model | draft = Maybe.map (\d -> { d | name = name }) model.draft }
+            , Cmd.none
+            )
+
+        DraftNotes notes ->
+            ( { model | draft = Maybe.map (\d -> { d | notes = notes }) model.draft }
+            , Cmd.none
+            )
+
+        CancelDraft ->
+            ( { model | draft = Nothing }, Cmd.none )
+
+        SaveDraft ->
+            saveDraft model
+
+        DeleteTuning ->
+            if isUserTuning model model.tuningName then
+                let
+                    remaining =
+                        List.filter (\t -> t.name /= model.tuningName) model.userTunings
+                in
+                ( { model | userTunings = remaining, tuningName = "Standard" }
+                , Cmd.batch
+                    [ persist ( "tunings", encodeTunings remaining )
+                    , persist ( "tuning", "Standard" )
+                    ]
+                )
+
+            else
+                ( model, Cmd.none )
+
         ToggleTheme ->
             let
                 next =
@@ -277,9 +433,70 @@ setRef i model =
         ( model, Cmd.none )
 
 
+saveDraft : Model -> ( Model, Cmd Msg )
+saveDraft model =
+    case model.draft of
+        Nothing ->
+            ( model, Cmd.none )
+
+        Just draft ->
+            let
+                fail problem =
+                    ( { model | draft = Just { draft | problem = Just problem } }
+                    , Cmd.none
+                    )
+            in
+            case parseNotes draft.notes of
+                Err problem ->
+                    fail problem
+
+                Ok midis ->
+                    let
+                        name =
+                            String.trim draft.name
+                    in
+                    if String.isEmpty name then
+                        fail "give it a name"
+
+                    else if List.any (\t -> t.name == name) (allTunings model) then
+                        fail ("a tuning named " ++ name ++ " already exists")
+
+                    else
+                        let
+                            updated =
+                                model.userTunings ++ [ Tuning name midis ]
+                        in
+                        ( { model
+                            | userTunings = updated
+                            , tuningName = name
+                            , draft = Nothing
+                          }
+                        , Cmd.batch
+                            [ persist ( "tunings", encodeTunings updated )
+                            , persist ( "tuning", name )
+                            ]
+                        )
+
+
 handleKey : String -> Model -> ( Model, Cmd Msg )
 handleKey key model =
+    if model.draft /= Nothing then
+        -- a text field owns the keyboard; only Enter and Escape act
+        case key of
+            "Enter" ->
+                update SaveDraft model
+
+            "Escape" ->
+                update CancelDraft model
+
+            _ ->
+                ( model, Cmd.none )
+
+    else
     case key of
+        "t" ->
+            update CycleTuning model
+
         "f" ->
             update
                 (SetMode
@@ -312,6 +529,177 @@ handleKey key model =
 
                 Nothing ->
                     ( model, Cmd.none )
+
+
+-- TUNING NOTE PARSER
+
+
+type alias RawNote =
+    { pc : Int -- pitch class 0..11
+    , octave : Maybe Int
+    }
+
+
+pitchClassOf : Char -> Maybe Int
+pitchClassOf c =
+    case Char.toUpper c of
+        'C' ->
+            Just 0
+
+        'D' ->
+            Just 2
+
+        'E' ->
+            Just 4
+
+        'F' ->
+            Just 5
+
+        'G' ->
+            Just 7
+
+        'A' ->
+            Just 9
+
+        'B' ->
+            Just 11
+
+        _ ->
+            Nothing
+
+
+{-| Accepts "D A D G A D", "C A D F# B E", "Bb2 F2 ...", or a compact
+run like "DADGAD" (compact form reads every letter as a note, so flats
+need the spaced form). Octaves are optional; without one, each string
+takes the octave closest to its standard-tuning neighbor.
+-}
+parseNotes : String -> Result String (List Int)
+parseNotes input =
+    let
+        trimmed =
+            String.trim input
+
+        spaced =
+            String.contains " " trimmed || String.contains "," trimmed
+
+        raws =
+            if spaced then
+                trimmed
+                    |> String.replace "," " "
+                    |> String.words
+                    |> List.map parseToken
+                    |> allJust
+
+            else
+                parseCompact (String.toList trimmed)
+    in
+    case raws of
+        Nothing ->
+            Err "couldn’t read that — try six notes like D A D G A D"
+
+        Just notes ->
+            if List.length notes /= 6 then
+                Err "need six notes, low string first"
+
+            else
+                Ok (List.map2 resolveOctave standardMidis notes)
+
+
+parseToken : String -> Maybe RawNote
+parseToken token =
+    case String.toList token of
+        first :: rest ->
+            pitchClassOf first
+                |> Maybe.andThen
+                    (\pc ->
+                        case rest of
+                            [] ->
+                                Just (RawNote pc Nothing)
+
+                            accidental :: more ->
+                                if accidental == '#' || accidental == '♯' then
+                                    finishToken (pc + 1) more
+
+                                else if accidental == 'b' || accidental == '♭' then
+                                    finishToken (pc - 1) more
+
+                                else
+                                    finishToken pc rest
+                    )
+
+        [] ->
+            Nothing
+
+
+finishToken : Int -> List Char -> Maybe RawNote
+finishToken pc chars =
+    case chars of
+        [] ->
+            Just (RawNote (modBy 12 pc) Nothing)
+
+        [ digit ] ->
+            String.toInt (String.fromChar digit)
+                |> Maybe.map (\o -> RawNote (modBy 12 pc) (Just o))
+
+        _ ->
+            Nothing
+
+
+parseCompact : List Char -> Maybe (List RawNote)
+parseCompact chars =
+    let
+        step c acc =
+            acc
+                |> Maybe.andThen
+                    (\notes ->
+                        if c == '#' || c == '♯' then
+                            mapLast (\n -> { n | pc = modBy 12 (n.pc + 1) }) notes
+
+                        else if c == '♭' then
+                            mapLast (\n -> { n | pc = modBy 12 (n.pc - 1) }) notes
+
+                        else
+                            case pitchClassOf c of
+                                Just pc ->
+                                    Just (notes ++ [ RawNote pc Nothing ])
+
+                                Nothing ->
+                                    Nothing
+                    )
+    in
+    List.foldl step (Just []) chars
+
+
+mapLast : (a -> a) -> List a -> Maybe (List a)
+mapLast f xs =
+    case List.reverse xs of
+        last :: front ->
+            Just (List.reverse (f last :: front))
+
+        [] ->
+            Nothing
+
+
+allJust : List (Maybe a) -> Maybe (List a)
+allJust =
+    List.foldr (Maybe.map2 (::)) (Just [])
+
+
+{-| Explicit octave wins; otherwise pick the midi of this pitch class
+nearest the standard tuning's open string (ties go low).
+-}
+resolveOctave : Int -> RawNote -> Int
+resolveOctave anchor raw =
+    case raw.octave of
+        Just o ->
+            (o + 1) * 12 + raw.pc
+
+        Nothing ->
+            List.range 0 9
+                |> List.map (\k -> raw.pc + 12 * k)
+                |> List.sortBy (\m -> ( abs (m - anchor), m ))
+                |> List.head
+                |> Maybe.withDefault anchor
 
 
 devicesDecoder : D.Decoder ( List String, String )
@@ -836,10 +1224,47 @@ dynamicsMark model =
 -- FRETBOARD PAGE
 
 
-guitarStrings : List ( String, Int )
-guitarStrings =
-    -- display top-to-bottom: treble e down to bass E (standard chart order)
-    [ ( "e", 64 ), ( "B", 59 ), ( "G", 55 ), ( "D", 50 ), ( "A", 45 ), ( "E", 40 ) ]
+{-| Strings in display order: treble at the top, bass at the bottom
+(standard chart order).
+-}
+displayStrings : Tuning -> List Int
+displayStrings tuning =
+    List.reverse tuning.midis
+
+
+{-| A string's open-note label at the nut: letter, plus a small
+engraved sharp when the note needs one.
+-}
+stringLabel : Float -> Int -> Svg msg
+stringLabel y midi =
+    let
+        ( letter, acc ) =
+            noteParts midi
+    in
+    Svg.g []
+        (Svg.text_
+            [ SA.x "8"
+            , SA.y (String.fromFloat (y + 3.5))
+            , SA.textAnchor "middle"
+            , SA.class "string-label"
+            ]
+            [ Svg.text letter ]
+            :: (if acc == Sharp then
+                    [ Svg.g
+                        [ SA.class "mini-sharp"
+                        , SA.transform ("translate(14 " ++ String.fromFloat (y - 6.5) ++ ")")
+                        ]
+                        [ Svg.path [ SA.d "M2.8 0.8 V13", SA.strokeWidth "0.9", SA.fill "none" ] []
+                        , Svg.path [ SA.d "M6 0 V12.2", SA.strokeWidth "0.9", SA.fill "none" ] []
+                        , Svg.path [ SA.d "M0.6 5.6 L8.2 3.3 L8.2 5.3 L0.6 7.6 Z", SA.stroke "none" ] []
+                        , Svg.path [ SA.d "M0.6 9.8 L8.2 7.5 L8.2 9.5 L0.6 11.8 Z", SA.stroke "none" ] []
+                        ]
+                    ]
+
+                else
+                    []
+               )
+        )
 
 
 viewNeckPage : Model -> Html Msg
@@ -847,7 +1272,72 @@ viewNeckPage model =
     div [ A.class "body" ]
         [ viewNeckCaption model
         , viewNeck model
+        , viewTuningRow model
         ]
+
+
+viewTuningRow : Model -> Html Msg
+viewTuningRow model =
+    case model.draft of
+        Just draft ->
+            div []
+                [ div [ A.class "tuning-editor" ]
+                    [ input
+                        [ A.class "tuning-input name"
+                        , A.placeholder "Name"
+                        , A.value draft.name
+                        , onInput DraftName
+                        ]
+                        []
+                    , input
+                        [ A.class "tuning-input notes"
+                        , A.placeholder "C A D F# B E"
+                        , A.value draft.notes
+                        , onInput DraftNotes
+                        , A.title "Six notes, low string first; octave digits optional"
+                        ]
+                        []
+                    , button [ A.class "tuning-action", onClick SaveDraft ] [ text "Save" ]
+                    , button [ A.class "tuning-action", onClick CancelDraft ] [ text "Cancel" ]
+                    ]
+                , div [ A.class "tuning-problem" ]
+                    [ text (Maybe.withDefault "" draft.problem) ]
+                ]
+
+        Nothing ->
+            div [ A.class "tuning-row" ]
+                [ select
+                    [ A.class "tuning-select"
+                    , A.title "Tuning · T cycles"
+                    , onInput SetTuning
+                    ]
+                    (allTunings model
+                        |> List.map
+                            (\t ->
+                                option
+                                    [ A.value t.name
+                                    , A.selected (t.name == model.tuningName)
+                                    ]
+                                    [ text t.name ]
+                            )
+                    )
+                , button
+                    [ A.class "tuning-action"
+                    , onClick StartDraft
+                    , A.title "Save a new tuning"
+                    ]
+                    [ text "New" ]
+                , if isUserTuning model model.tuningName then
+                    button
+                        [ A.class "tuning-action"
+                        , onClick DeleteTuning
+                        , A.title ("Delete " ++ model.tuningName)
+                        ]
+                        [ text "Delete" ]
+
+                  else
+                    text ""
+                ]
 
 
 viewNeckCaption : Model -> Html Msg
@@ -859,7 +1349,7 @@ viewNeckCaption model =
                     noteParts shown.midi
 
                 positions =
-                    exactPositions shown.midi
+                    exactPositions (currentTuning model) shown.midi
             in
             div [ A.class "neck-caption" ]
                 [ span
@@ -899,17 +1389,17 @@ positionsWord positions =
         " positions"
 
 
-exactPositions : Int -> List ( Int, Int )
-exactPositions midi =
-    guitarStrings
-        |> List.indexedMap (\i ( _, open ) -> ( i, midi - open ))
+exactPositions : Tuning -> Int -> List ( Int, Int )
+exactPositions tuning midi =
+    displayStrings tuning
+        |> List.indexedMap (\i open -> ( i, midi - open ))
         |> List.filter (\( _, fret ) -> fret >= 0 && fret <= 12)
 
 
-echoPositions : Int -> List ( Int, Int )
-echoPositions midi =
+echoPositions : Tuning -> Int -> List ( Int, Int )
+echoPositions tuning midi =
     [ -36, -24, -12, 12, 24, 36 ]
-        |> List.concatMap (\delta -> exactPositions (midi + delta))
+        |> List.concatMap (\delta -> exactPositions tuning (midi + delta))
 
 
 {-| The neck as a luthier's measured plate: nut, twelve frets at true
@@ -929,7 +1419,7 @@ viewNeck model =
 
         spaceX n =
             if n == 0 then
-                nutX - 13
+                nutX - 9
 
             else
                 (fretX (n - 1) + fretX n) / 2
@@ -937,17 +1427,20 @@ viewNeck model =
         stringY i =
             34 + toFloat i * 22
 
+        tuning =
+            currentTuning model
+
         inTune =
             model.shown |> Maybe.map .inTune |> Maybe.withDefault False
 
         exact =
             model.shown
-                |> Maybe.map (.midi >> exactPositions)
+                |> Maybe.map (.midi >> exactPositions tuning)
                 |> Maybe.withDefault []
 
         echoes =
             model.shown
-                |> Maybe.map (.midi >> echoPositions)
+                |> Maybe.map (.midi >> echoPositions tuning)
                 |> Maybe.withDefault []
 
         fretLines =
@@ -975,9 +1468,9 @@ viewNeck model =
                 []
 
         strings =
-            guitarStrings
+            displayStrings tuning
                 |> List.indexedMap
-                    (\i ( label, _ ) ->
+                    (\i open ->
                         [ Svg.line
                             [ SA.x1 (String.fromFloat nutX)
                             , SA.x2 (String.fromFloat (nutX + neckW))
@@ -987,13 +1480,7 @@ viewNeck model =
                             , SA.strokeWidth (String.fromFloat (0.7 + toFloat i * 0.22))
                             ]
                             []
-                        , Svg.text_
-                            [ SA.x "12"
-                            , SA.y (String.fromFloat (stringY i + 3.5))
-                            , SA.textAnchor "middle"
-                            , SA.class "string-label"
-                            ]
-                            [ Svg.text label ]
+                        , stringLabel (stringY i) open
                         ]
                     )
                 |> List.concat
